@@ -3,6 +3,8 @@ package anyutil_test
 import (
 	"testing"
 
+	_ "github.com/cosmos/cosmos-proto/internal/testprotos/test3"
+
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -48,4 +50,15 @@ func TestUnpack(t *testing.T) {
 	require.NoError(t, err)
 	diff = cmp.Diff(value, msg, protocmp.Transform())
 	require.Empty(t, diff)
+}
+
+func TestUnpackNilAndNonMessageDescriptor(t *testing.T) {
+	if _, err := anyutil.Unpack(nil, nil, nil); err == nil {
+		t.Fatal("expected error for nil Any")
+	}
+
+	a := &anypb.Any{TypeUrl: "/test3.TestAllTypes.NestedEnum"}
+	if _, err := anyutil.Unpack(a, protoregistry.GlobalFiles, new(protoregistry.Types)); err == nil {
+		t.Fatal("expected error for non-message descriptor TypeUrl")
+	}
 }

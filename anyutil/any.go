@@ -74,6 +74,9 @@ func MarshalFrom(dst *anypb.Any, src proto.Message, opts proto.MarshalOptions) e
 // then using the provided fileResolver (defaults to protoregistry.GlobalFiles)
 // with dynamicpb.
 func Unpack(any *anypb.Any, fileResolver protodesc.Resolver, typeResolver protoregistry.MessageTypeResolver) (proto.Message, error) {
+	if any == nil {
+		return nil, fmt.Errorf("cannot unpack nil Any")
+	}
 	if typeResolver == nil {
 		typeResolver = protoregistry.GlobalTypes
 	}
@@ -96,7 +99,11 @@ func Unpack(any *anypb.Any, fileResolver protodesc.Resolver, typeResolver protor
 			return nil, fmt.Errorf("protoFiles does not have descriptor %s: %w", any.TypeUrl, err)
 		}
 
-		typ = dynamicpb.NewMessageType(msgDesc.(protoreflect.MessageDescriptor))
+		md, ok := msgDesc.(protoreflect.MessageDescriptor)
+		if !ok {
+			return nil, fmt.Errorf("descriptor %s is not a message descriptor", any.TypeUrl)
+		}
+		typ = dynamicpb.NewMessageType(md)
 
 	} else if err != nil {
 		return nil, err
